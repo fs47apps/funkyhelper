@@ -76,6 +76,7 @@ module.exports = (client, logChannels, config, botContext)=>{
                 await emailClient.logout();
             }
             for(var emailData of emailsData) {
+                if(config.emailIgnoreSubjects && config.emailIgnoreSubjects.includes(emailData.subject.slice(0,256))) continue;
                 let embed = new EmbedBuilder();
                 embed.setAuthor({name: emailClient.options.auth.user});
                 embed.setTitle(`Incoming Email!`);
