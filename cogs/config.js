@@ -142,7 +142,7 @@ module.exports = (client, logChannels, config, botContext) => {
 					data: new SlashCommandBuilder()
 					.setName("viewconfig")
 					.setDescription("Output the value of a property in config.json, Bot Maintainer only")
-					.addStringOption(option=>option.setName("property").setDescription("JSON key"))
+					.addStringOption(option=>option.setName("property").setDescription("JSON key").setRequired(true))
 				},
 				handler: viewConfigCmdHandler
 			}
