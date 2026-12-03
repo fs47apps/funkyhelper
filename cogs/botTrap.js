@@ -5,6 +5,8 @@ var path = require('path');
 var botTrapPath = path.resolve("./botTrap.json");
 var botTrapData;
 var enabled = false;
+var bannedUserIds = [];
+var userMsgsTemp = {};
 
 module.exports = (client, logChannels, config, botContext) => {
     async function onReady() {
@@ -63,6 +65,26 @@ module.exports = (client, logChannels, config, botContext) => {
     }
 
     async function onMessage(message) {
+        if(enabled) {
+            if(bannedUserIds.includes(message.author.id)) {
+                await message.delete();
+                await logChannels.normal.send("A message in <#"+message.channel.id+"> from " + message.author.toString() + " (" + message.author.id + ") was caught after the user was temporarily banned and has now been deleted. (Note: This was done via `bannedUserIds`, which means that this message was processed/sent after the user had already been banned.)");
+                return;
+            }
+            if(userMsgsTemp[message.author.id] && userMsgsTemp[message.author.id].length) {
+                userMsgsTemp[message.author.id].push(message);
+            } else {
+                userMsgsTemp[message.author.id] = [message];
+            }
+            setTimeout(function() {
+                let index = userMsgsTemp[message.author.id].indexOf(message);
+                if(index==-1) return;
+                userMsgsTemp[message.author.id].splice(index, 1);
+                if(!userMsgsTemp[message.author.id].length) {
+                    delete userMsgsTemp[message.author.id];
+                }
+            }, 120000);
+        }
         if(message.channel.id != config.botTrapChannelId) return;
         if(!enabled) {
             await message.delete();
@@ -71,6 +93,12 @@ module.exports = (client, logChannels, config, botContext) => {
 
         var user = message.member;
         var userId = user.id;
+        bannedUserIds.push(userId);
+        setTimeout(function(){
+            let index = bannedUserIds.indexOf(userId);
+            if(index==-1) return;
+            bannedUserIds.splice(userId, 1);
+        },120000);
 
         let botTrapGottemEmbed = new EmbedBuilder();
         botTrapGottemEmbed.setTitle("Bot Trap has caught a user!");
@@ -100,8 +128,19 @@ module.exports = (client, logChannels, config, botContext) => {
             await message.delete();
             return;
         }
+        await logChannels.normal.send("Ban succeeeded. Waiting 15 seconds to catch all messages...");
+        await new Promise(resolve=>{setTimeout(resolve,15000)});
+        await logChannels.normal.send("Attempting to delete any stray messages...");
+        if(userMsgsTemp[userId] && userMsgsTemp[userId].length) {
+            for(var i of userMsgsTemp[userId]) {
+                try {
+                    await i.delete();
+                    await logChannels.normal.send("A message was caught after the user was temporarily banned and has now been deleted. (Dev Note: This was done via `userMsgsTemp`.)");
+                } catch(err) {}
+            }
+        }
+        await logChannels.normal.send("Attempt complete. Attempting to unban user...");
 
-        await logChannels.normal.send("Ban succeeded. Attempting to unban user...");
         try {
             await botContext.guild.bans.remove(userId);
             await logChannels.normal.send("Unban succeeded.");
