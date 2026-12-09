@@ -1,4 +1,4 @@
-const { Client, Events, GatewayIntentBits, EmbedBuilder, AttachmentBuilder, ActivityType, AuditLogEvent, Attachment } = require('discord.js');
+const { Client, Events, GatewayIntentBits, EmbedBuilder, AttachmentBuilder, ActivityType, AuditLogEvent, Attachment, WebhookClient } = require('discord.js');
 const fs = require('fs');
 const path = require('path');
 const { exec } = require('child_process');
@@ -100,6 +100,7 @@ async function msgCreateHandler(message) {
 	
 
 	if(args.length && args[0].startsWith(".")) {
+		throw new Error("just testing felper, don't mind me!");
 		for(let cogName in cogs) {
 			// Legacy Command Handler, will be removed once all cogs have been migrated.
 			if(cogs[cogName].hasOwnProperty('onCommand')) {
@@ -502,6 +503,41 @@ async function clientReady() {
 
 	setInterval(processTimers, 1000);
 };
+
+async function crashReport(err) {
+	try {
+		console.error(err);
+		setTimeout(function(){
+			process.exit(1);
+		},5000);
+		if(!config || !config.crashWebhookUrl) return;
+		const webhookClient = new WebhookClient({
+			url: config.crashWebhookUrl
+		});
+		let embed = new EmbedBuilder();
+		embed.setTitle("FunkyHelper has crashed!");
+		embed.setDescription("The bot *should* restart on its own if all goes well within the next few seconds.\nIt might be a good idea to let a Bot Owner know as this shouldn't normally happen.\n\nCrash information is attached.");
+		embed.setColor("Red");
+		embed.setFooter({text: "rip felper :("});
+		await webhookClient.send({
+			embeds: [
+				embed
+			]
+		});
+		await webhookClient.send({
+			files: [
+				new AttachmentBuilder().setName(`felper_crash_${Date.now()}.log`).setFile(Buffer.from(err.stack))
+			]
+		})
+		process.exit(1);
+	} catch(err) {
+		console.error(err);
+		process.exit(1);
+	}
+}
+
+process.on('uncaughtException', crashReport);
+process.on('unhandledRejection', crashReport);
 
 (async()=>{
 	try {

@@ -3,6 +3,7 @@
   "clientId": "1461565616333914132",
   "clientSecret": "SECRET_GOES_HERE",
   "logChannelId": "1461160220880408778",
+  "crashWebhookUrl": "URL_GOES_HERE",
   "importantLogChannelId": "1461160220880408777",
   "activeModeratorsId": "1461160220305789023",
   "allowRoleList": [
