@@ -100,7 +100,6 @@ async function msgCreateHandler(message) {
 	
 
 	if(args.length && args[0].startsWith(".")) {
-		throw new Error("just testing felper, don't mind me!");
 		for(let cogName in cogs) {
 			// Legacy Command Handler, will be removed once all cogs have been migrated.
 			if(cogs[cogName].hasOwnProperty('onCommand')) {
